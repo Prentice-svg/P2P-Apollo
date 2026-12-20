@@ -64,6 +64,8 @@ jobs:
             mingw-w64-ucrt-x86_64-toolchain
 
       - name: Configure & build P2P-Apollo with CMake + Ninja
+        env:
+          BUILD_VERSION: "0.4.6"
         run: |
           which node npm cmake ninja g++
           cmake -B build -G Ninja -S . \
