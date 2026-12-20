@@ -48,6 +48,7 @@ namespace video {
 
     int encodingFramerate; // Requested display framerate
     bool input_only;
+    int profile = 0;  // Optional H.264 profile (66=baseline, 77=main, default=high)
   };
 
   platf::mem_type_e map_base_dev_type(AVHWDeviceType type);
