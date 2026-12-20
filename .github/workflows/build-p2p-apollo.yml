@@ -83,9 +83,8 @@ jobs:
           cpack -G NSIS --config ./build/CPackConfig.cmake
           cpack -G ZIP --config ./build/CPackConfig.cmake
           mkdir -p dist
-          ls -la
-          cp -v ./*.exe dist/P2P-Apollo-Setup.exe
-          cp -v ./*.zip dist/P2P-Apollo-Portable.zip
+          cp -v build/cpack_artifacts/*.exe dist/P2P-Apollo-Setup.exe
+          cp -v build/cpack_artifacts/*.zip dist/P2P-Apollo-Portable.zip
           ls -lh dist/
 
       - name: Upload P2P-Apollo-Setup.exe artifact
