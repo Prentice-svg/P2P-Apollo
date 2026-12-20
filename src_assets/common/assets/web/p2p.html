@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-bs-theme="auto">
+
+<head>
+  <%- header %>
+  <title>P2P 远程互联 — P2P·阿波罗</title>
+  <style>
+    .p2p-page {
+      padding: 24px 0 48px 0;
+    }
+    .p2p-hero {
+      border-radius: 18px;
+      padding: 20px 24px;
+      background: linear-gradient(135deg, rgba(124, 58, 237, 0.14), rgba(255, 196, 0, 0.10));
+      border: 1px solid rgba(124, 58, 237, 0.28);
+      margin-bottom: 20px;
+    }
+    .p2p-card {
+      border-radius: 16px;
+      border: 1px solid var(--bs-border-color);
+      background: var(--bs-body-bg);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.10);
+      transition: border-color 0.18s ease, transform 0.18s ease;
+    }
+    .p2p-card:hover {
+      border-color: rgba(124, 58, 237, 0.45);
+    }
+    .p2p-code-hero {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: 6px;
+      background: linear-gradient(90deg, #7c3aed, #06b6d4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.15;
+    }
+    .p2p-qr-img {
+      width: 224px;
+      height: 224px;
+      background: #ffffff;
+      padding: 14px;
+      border-radius: 16px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+      image-rendering: pixelated;
+      cursor: zoom-in;
+      transition: transform 0.15s ease;
+    }
+    .p2p-qr-img:hover {
+      transform: scale(1.03);
+    }
+    .p2p-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    .p2p-dot.ok { background: #10b981; box-shadow: 0 0 8px #10b981; }
+    .p2p-dot.relay { background: #06b6d4; box-shadow: 0 0 8px #06b6d4; }
+    .p2p-dot.warn { background: #f59e0b; }
+    .p2p-dot.err { background: #ef4444; }
+    .p2p-addr-box {
+      border-radius: 12px;
+      padding: 10px 14px;
+      background: rgba(124, 58, 237, 0.08);
+      border: 1px dashed rgba(124, 58, 237, 0.42);
+    }
+    .p2p-addr-code {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: #8b5cf6;
+    }
+    .p2p-seg-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--bs-tertiary-bg);
+      border: 1px solid var(--bs-border-color);
+    }
+    .p2p-seg-btn {
+      border: none;
+      border-radius: 9px;
+      padding: 7px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      background: transparent;
+      color: var(--bs-secondary-color);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .p2p-seg-btn.active {
+      background: #7c3aed;
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(124, 58, 237, 0.35);
+    }
+    .p2p-seg-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    .p2p-os-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      background: rgba(124, 58, 237, 0.15);
+      color: #8b5cf6;
+      flex-shrink: 0;
+    }
+    .p2p-toast-stack {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .p2p-toast {
+      padding: 11px 16px;
+      border-radius: 12px;
+      background: #18182b;
+      color: #f8fafc;
+      border: 1px solid rgba(124, 58, 237, 0.48);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .p2p-toast.err {
+      border-color: rgba(239, 68, 68, 0.65);
+      color: #fecaca;
+    }
+    .p2p-modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 17, 0.72);
+      backdrop-filter: blur(6px);
+      z-index: 1500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .p2p-modal-box {
+      width: 100%;
+      max-width: 520px;
+      border-radius: 18px;
+      padding: 22px;
+      background: var(--bs-body-bg);
+      border: 1px solid rgba(124, 58, 237, 0.45);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+    }
+  </style>
+</head>
+
+<body id="app" v-cloak>
+  <Navbar></Navbar>
+
+  <div class="container p2p-page">
+    <!-- Hero Header -->
+    <div class="p2p-hero d-flex align-items-center justify-content-between flex-wrap gap-3">
+      <div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <h2 class="mb-0 fw-bold"><i class="fas fa-satellite-dish me-2" style="color:#7c3aed;"></i>P2P 远程互联中心</h2>
+          <span v-if="offline" class="badge bg-warning text-dark">P2P 引擎启动中…</span>
+          <span v-else-if="state && state.host_enabled" class="badge bg-success">本机被控在线</span>
+          <span v-else class="badge bg-secondary">本机被控已关闭</span>
+        </div>
+        <div class="text-secondary small mt-1">
+          内置 Tailcat P2P + 成都自建中继，与手机端「P2P·月光」及 macOS 端无缝互通，无需路由器端口映射
+        </div>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <a href="./pin#PIN" class="btn btn-outline-primary btn-sm">
+          <i class="fas fa-unlock me-1"></i> 前往 PIN 配对
+        </a>
+        <a href="https://derp.prentice.top/hub" target="_blank" class="btn btn-outline-secondary btn-sm">
+          <i class="fas fa-cloud me-1"></i> 打开云端门户
+        </a>
+      </div>
+    </div>
+
+    <!-- Mode Tabs -->
+    <ul class="nav nav-pills mb-4 gap-2">
+      <li class="nav-item">
+        <button class="nav-link" :class="{ active: activeTab === 'host' }" @click="activeTab = 'host'">
+          <i class="fas fa-qrcode me-1"></i> 本机被控 &amp; 手机扫码
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" :class="{ active: activeTab === 'devices' }" @click="activeTab = 'devices'">
+          <i class="fas fa-desktop me-1"></i> 我的远端设备（双向控制）
+          <span class="badge rounded-pill bg-secondary ms-1">{{ clientHosts.length }}</span>
+        </button>
+      </li>
+    </ul>
+
+    <!-- Offline Warning -->
+    <div v-if="offline" class="alert alert-warning d-flex align-items-center justify-content-between">
+      <div>
+        <i class="fas fa-spinner fa-spin me-2"></i>
+        正在连接内置 P2P 核心引擎（<code>127.0.0.1:19877</code>），通常在 2 秒内自动就绪…
+      </div>
+      <button class="btn btn-sm btn-warning" @click="refresh">立即重试</button>
+    </div>
+
+    <!-- TAB 1: HOST (Allow Remote Control + QR Scan) -->
+    <div v-if="!offline && activeTab === 'host' && state">
+      <div class="p2p-card p-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <div class="p2p-os-badge"><i class="fas fa-shield-halved"></i></div>
+          <div>
+            <div class="fw-bold d-flex align-items-center gap-2">
+              <span>本机名称：{{ state.host_name || state.default_hostname }}</span>
+              <button class="btn btn-sm btn-outline-secondary py-0 px-2" @click="openRename('self', '', state.host_name || state.default_hostname)" title="修改本机名称">
+                <i class="fas fa-pen"></i>
+              </button>
+            </div>
+            <div class="small text-secondary mt-1">
+              <span class="p2p-dot" :class="state.sunshine_ready ? 'ok' : 'warn'"></span>
+              Apollo 串流端口（47989）{{ state.sunshine_ready ? '就绪' : '初始化中' }}
+              · {{ state.hub_connected ? '已同步至云端私有门户' : '免密扫码直连模式' }}
+            </div>
+          </div>
+        </div>
+        <div class="form-check form-switch m-0">
+          <input class="form-check-input" type="checkbox" role="switch" id="hostSwitch"
+                 style="width:3em;height:1.5em;cursor:pointer;"
+                 :checked="state.host_enabled" @change="toggleHostMaster">
+          <label class="form-check-label ms-2 fw-semibold" for="hostSwitch">
+            {{ state.host_enabled ? '允许外网连接本机' : '已关闭外网被控' }}
+          </label>
+        </div>
+      </div>
+
+      <!-- Setup Panel when Host OFF -->
+      <div v-if="!state.host_enabled" class="p2p-card p-4" style="max-width:580px;">
+        <h5 class="fw-bold mb-2">一键生成本机独立 P2P 地址与扫码二维码</h5>
+        <p class="text-secondary small mb-3">
+          无需配置路由器，直接点击开启即可生成专属二维码（手机「P2P·月光」一扫秒连）；若填写云端门户主密码，还将同步展示到 <code>derp.prentice.top/hub</code>。
+        </p>
+        <div class="mb-3">
+          <label class="form-label small">本机设备名称</label>
+          <input v-model="setupHostName" type="text" class="form-control" placeholder="例如：客厅 3700X、书房台式机">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small">私有门户主密码（可选，留空则直接免密出码）</label>
+          <input v-model="setupHostPwd" type="password" class="form-control" placeholder="留空即可直接扫码直连">
+        </div>
+        <button class="btn btn-primary" style="background:#7c3aed;border-color:#7c3aed;" @click="enableHostNow">
+          <i class="fas fa-bolt me-1"></i> 立即开启并生成二维码
+        </button>
+      </div>
+
+      <!-- Active Host Grid -->
+      <div v-else class="row g-4">
+        <div class="col-lg-7">
+          <div class="p2p-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="small text-secondary fw-semibold">6 位临时配对码（单次有效，自动轮换）</span>
+                <button class="btn btn-sm btn-outline-secondary" @click="rotateCode">
+                  <i class="fas fa-arrows-rotate me-1"></i> 换新码
+                </button>
+              </div>
+              <div class="p2p-code-hero my-2">{{ formattedShortCode }}</div>
+              <div class="progress mb-2" style="height:5px;">
+                <div class="progress-bar" :style="{ width: codeProgressPct + '%', background: 'linear-gradient(90deg,#7c3aed,#10b981)' }"></div>
+              </div>
+              <div class="small text-secondary mb-3">
+                有效期剩余 {{ codeSecLeftText }} · {{ state.hub_connected ? '已同步云端门户，支持扫码与 6 位短码' : '本机扫码直连模式' }}
+              </div>
+
+              <div class="d-flex gap-2 flex-wrap mb-4">
+                <button class="btn btn-primary btn-sm" style="background:#7c3aed;border-color:#7c3aed;" @click="copyText(hostCode, '已复制 6 位配对码')">
+                  <i class="fas fa-copy me-1"></i> 复制 6 位码
+                </button>
+                <button class="btn btn-outline-secondary btn-sm" @click="copyText(hostURI, '已复制离线邀请链接')">
+                  <i class="fas fa-link me-1"></i> 复制离线邀请链接
+                </button>
+                <button v-if="!state.hub_connected" class="btn btn-outline-primary btn-sm" @click="showHubBind = !showHubBind">
+                  <i class="fas fa-cloud-arrow-up me-1"></i> 同步到云端门户
+                </button>
+              </div>
+
+              <div v-if="showHubBind && !state.hub_connected" class="p-3 rounded-3 mb-3" style="background:var(--bs-tertiary-bg);">
+                <div class="small fw-semibold mb-2">输入云端门户主密码，将该主机同步到私有设备中心</div>
+                <div class="input-group input-group-sm">
+                  <input v-model="setupHostPwd" type="password" class="form-control" placeholder="输入私有门户主密码">
+                  <button class="btn btn-primary" @click="bindToHub">立即同步</button>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="small text-secondary mb-2">当前已就绪传输线路：</div>
+              <div class="d-flex gap-2 flex-wrap">
+                <span v-for="r in hostRoutes" :key="r.mode" class="badge rounded-pill"
+                      :class="r.ready ? 'bg-success-subtle text-success-emphasis border border-success-subtle' : 'bg-secondary-subtle text-secondary'">
+                  <span class="p2p-dot" :class="r.ready ? 'ok' : 'warn'"></span>{{ routeLabel(r.mode, r.label) }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-5">
+          <div class="p2p-card p-4 h-100 d-flex flex-column align-items-center justify-content-center text-center">
+            <img v-if="hostQR" :src="hostQR" class="p2p-qr-img" alt="P2P QR" @click="qrZoomOpen = true" title="点击放大二维码" />
+            <div v-else class="text-secondary py-5">正在生成二维码…</div>
+            <div class="fw-semibold mt-3">手机「P2P·月光」扫一扫秒连本机</div>
+            <div class="small text-secondary mt-1">点击二维码可全屏放大 · 首次连接后再点下方配对 PIN</div>
+            <a href="./pin#PIN" class="btn btn-sm btn-outline-primary mt-3">
+              下一步：输入手机 4 位 PIN 码 <i class="fas fa-arrow-right ms-1"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- Authorized Devices Table -->
+        <div class="col-12">
+          <div class="p2p-card p-4">
+            <h5 class="fw-bold mb-3"><i class="fas fa-key me-2 text-primary"></i>已授权通过 P2P 连接本机的设备</h5>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead>
+                  <tr class="small text-secondary">
+                    <th>设备名称</th>
+                    <th>WireGuard 公钥</th>
+                    <th>状态</th>
+                    <th class="text-end">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-if="hostDevices.length === 0">
+                    <td colspan="4" class="text-center text-secondary py-3">暂无已授权 P2P 客户端设备，请用手机扫码接入</td>
+                  </tr>
+                  <tr v-for="d in hostDevices" :key="d.key">
+                    <td class="fw-semibold">{{ d.name }}</td>
+                    <td><code>{{ d.key.slice(0, 20) }}…</code></td>
+                    <td>
+                      <span class="badge" :class="d.revoked ? 'bg-secondary' : 'bg-success'">
+                        {{ d.revoked ? '已吊销' : '已授权' }}
+                      </span>
+                    </td>
+                    <td class="text-end">
+                      <button v-if="!d.revoked" class="btn btn-sm btn-outline-danger" @click="revokeDev(d.key)">吊销并断开</button>
+                      <span v-else class="text-secondary small">-</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: MY REMOTE DEVICES (Bidirectional Control) -->
+    <div v-if="!offline && activeTab === 'devices' && state">
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+        <input v-model="searchQuery" type="text" class="form-control" style="max-width:260px;" placeholder="搜索远端设备名或地址…">
+        <button class="btn btn-primary" style="background:#7c3aed;border-color:#7c3aed;" @click="openAddModal">
+          <i class="fas fa-plus me-1"></i> 添加远端设备
+        </button>
+      </div>
+
+      <div v-if="filteredClients.length === 0" class="p2p-card p-5 text-center">
+        <div class="fs-5 fw-bold mb-2">还没有添加其他远端主机</div>
+        <div class="text-secondary small mb-3">
+          通过双向控制功能，这台电脑既可以被手机控制，也可以直接添加并控制你的其他 Windows / Mac mini 主机。
+        </div>
+        <button class="btn btn-primary" style="background:#7c3aed;border-color:#7c3aed;" @click="openAddModal">
+          <i class="fas fa-plus me-1"></i> 添加第一台远端主机
+        </button>
+      </div>
+
+      <div v-else class="row g-3">
+        <div v-for="h in filteredClients" :key="h.host_id" class="col-md-6 col-xl-4">
+          <div class="p2p-card p-3 h-100 d-flex flex-column gap-3">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div class="d-flex align-items-center gap-2" style="min-width:0;">
+                <div class="p2p-os-badge">
+                  <i :class="isMac(h) ? 'fab fa-apple' : 'fab fa-windows'"></i>
+                </div>
+                <div style="min-width:0;">
+                  <div class="d-flex align-items-center gap-1">
+                    <strong class="text-truncate" :title="h.display_name || h.host_name">{{ h.display_name || h.host_name }}</strong>
+                    <button class="btn btn-sm btn-link text-secondary p-0 ms-1" @click="openRename('client', h.host_id, h.display_name || h.host_name)" title="自定义别名">
+                      <i class="fas fa-pen fa-xs"></i>
+                    </button>
+                  </div>
+                  <div class="small text-secondary text-truncate">
+                    {{ h.alias ? ('原主机名: ' + h.host_name) : (h.host_os || '远程串流主机') }}
+                  </div>
+                </div>
+              </div>
+              <button class="btn btn-sm btn-outline-danger border-0" @click="removeHost(h.host_id, h.display_name || h.host_name)" title="移除">
+                <i class="fas fa-trash-can"></i>
+              </button>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center small px-2 py-2 rounded-3" style="background:var(--bs-tertiary-bg);">
+              <span>
+                <span class="p2p-dot" :class="pathDotClass(h.snapshot)"></span>
+                <strong>{{ pathLabel(h.snapshot) }}</strong>
+                <span class="text-secondary ms-1">{{ latencyText(h.snapshot) }}</span>
+              </span>
+              <span class="text-secondary">{{ ((h.snapshot?.rx_mbps)||0).toFixed(1) }} Mbps</span>
+            </div>
+
+            <div class="p2p-addr-box d-flex justify-content-between align-items-center">
+              <div>
+                <div class="text-secondary" style="font-size:11px;">Moonlight 连接地址</div>
+                <div class="p2p-addr-code">{{ h.local_bind_ip }}</div>
+              </div>
+              <button class="btn btn-sm btn-primary" style="background:#7c3aed;border-color:#7c3aed;" @click="copyText(h.local_bind_ip, '已复制 Moonlight 地址')">
+                复制地址
+              </button>
+            </div>
+
+            <div class="p2p-seg-bar">
+              <button v-for="r in (h.snapshot?.routes || [])" :key="r.mode"
+                      class="p2p-seg-btn"
+                      :class="{ active: h.snapshot?.active_mode === r.mode }"
+                      :disabled="!r.ready"
+                      @click="switchRoute(h.host_id, r.mode)">
+                {{ routeLabel(r.mode, r.label) }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add Device -->
+  <div v-if="addModalOpen" class="p2p-modal-mask" @click.self="addModalOpen = false">
+    <div class="p2p-modal-box">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0 fw-bold">添加远端主机</h5>
+        <button class="btn-close" @click="addModalOpen = false"></button>
+      </div>
+      <ul class="nav nav-pills nav-fill mb-3 gap-1">
+        <li class="nav-item"><button class="nav-link py-1 small" :class="{active: addTab==='pwd'}" @click="addTab='pwd'">门户发现</button></li>
+        <li class="nav-item"><button class="nav-link py-1 small" :class="{active: addTab==='code'}" @click="addTab='code'">6 位配对码</button></li>
+        <li class="nav-item"><button class="nav-link py-1 small" :class="{active: addTab==='uri'}" @click="addTab='uri'">二维码 / 链接</button></li>
+      </ul>
+
+      <div v-if="addTab==='pwd'">
+        <div class="input-group mb-3">
+          <input v-model="hubPwdInput" type="password" class="form-control" placeholder="输入私有门户主密码" @keyup.enter="discoverHosts">
+          <button class="btn btn-primary" @click="discoverHosts">搜索主机</button>
+        </div>
+        <div v-if="discoveredHosts.length" class="d-flex flex-column gap-2" style="max-height:240px;overflow-y:auto;">
+          <div v-for="h in discoveredHosts" :key="h.host_id" class="d-flex align-items-center justify-content-between p-2 rounded-3 border">
+            <div>
+              <div class="fw-semibold">{{ h.host_name }}</div>
+              <div class="small text-secondary">
+                <span class="p2p-dot" :class="h.online ? 'ok' : 'err'"></span>
+                {{ isSelfDiscovered(h) ? '当前本机' : (h.online ? '在线' : '离线') }}
+              </div>
+            </div>
+            <button class="btn btn-sm btn-primary" :disabled="!h.online || isSelfDiscovered(h)" @click="bindHubHost(h.host_id)">
+              {{ isSelfDiscovered(h) ? '本机' : '添加' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="addTab==='code'">
+        <div class="input-group">
+          <input v-model="codeInput" type="text" class="form-control" placeholder="输入 6 位配对码（如 857-289）" @keyup.enter="pairByCode">
+          <button class="btn btn-primary" @click="pairByCode">绑定</button>
+        </div>
+      </div>
+
+      <div v-if="addTab==='uri'">
+        <div class="mb-2">
+          <label class="btn btn-outline-secondary btn-sm w-100">
+            <i class="fas fa-image me-1"></i> 上传或选择二维码图片自动识别
+            <input type="file" accept="image/*" style="display:none;" @change="decodeQRFile">
+          </label>
+        </div>
+        <div class="input-group">
+          <input v-model="uriInput" type="text" class="form-control" placeholder="或粘贴 p2plink://..." @keyup.enter="pairByURI">
+          <button class="btn btn-primary" @click="pairByURI">绑定</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Rename -->
+  <div v-if="renameModalOpen" class="p2p-modal-mask" @click.self="renameModalOpen = false">
+    <div class="p2p-modal-box" style="max-width:420px;">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0 fw-bold">{{ renameTarget.type === 'self' ? '修改本机名称' : '重命名远端设备' }}</h5>
+        <button class="btn-close" @click="renameModalOpen = false"></button>
+      </div>
+      <input v-model="renameInput" type="text" class="form-control mb-3" maxlength="40" placeholder="例如：客厅 3700X、书房 Mac mini M4" @keyup.enter="submitRename">
+      <div class="d-flex justify-content-end gap-2">
+        <button class="btn btn-secondary btn-sm" @click="renameModalOpen = false">取消</button>
+        <button class="btn btn-primary btn-sm" @click="submitRename">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: QR Zoom -->
+  <div v-if="qrZoomOpen" class="p2p-modal-mask" @click="qrZoomOpen = false">
+    <div class="p2p-modal-box text-center" style="max-width:400px;" @click.stop>
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0 fw-bold">手机扫码秒连本机</h5>
+        <button class="btn-close" @click="qrZoomOpen = false"></button>
+      </div>
+      <img :src="hostQR" style="width:310px;height:310px;max-width:100%;background:#fff;padding:16px;border-radius:18px;image-rendering:pixelated;" alt="QR Zoom">
+      <div class="small text-secondary mt-3">打开手机「P2P·月光」扫一扫对准屏幕即可</div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="p2p-toast-stack">
+    <div v-for="t in toasts" :key="t.id" class="p2p-toast" :class="t.kind">{{ t.msg }}</div>
+  </div>
+</body>
+
+<script type="module">
+  import { createApp } from 'vue'
+  import { initApp } from './init'
+  import Navbar from './Navbar.vue'
+
+  const ROUTE_SHORT = {
+    'tailcat-selfhosted': '成都 P2P',
+    'tailcat-public': '公共 P2P',
+    'relay-direct': '服务器中转'
+  };
+
+  let app = createApp({
+    components: { Navbar },
+    data() {
+      return {
+        state: null,
+        offline: false,
+        activeTab: 'host',
+        searchQuery: '',
+        setupHostName: '',
+        setupHostPwd: '',
+        showHubBind: false,
+        addModalOpen: false,
+        addTab: 'pwd',
+        hubPwdInput: '',
+        discoveredHosts: [],
+        selfDiscoveredName: '',
+        codeInput: '',
+        uriInput: '',
+        renameModalOpen: false,
+        renameTarget: { type: '', hostID: '' },
+        renameInput: '',
+        qrZoomOpen: false,
+        toasts: [],
+        timer: null,
+        nowMs: Date.now()
+      }
+    },
+    computed: {
+      clientHosts() {
+        return (this.state && this.state.client_hosts) || [];
+      },
+      filteredClients() {
+        const q = (this.searchQuery || '').trim().toLowerCase();
+        if (!q) return this.clientHosts;
+        return this.clientHosts.filter(h =>
+          `${h.display_name || ''} ${h.host_name || ''} ${h.local_bind_ip || ''}`.toLowerCase().includes(q)
+        );
+      },
+      hostInvite() {
+        return (this.state && this.state.host_invite) || null;
+      },
+      hostCode() {
+        return (this.hostInvite && this.hostInvite.short_code) || '';
+      },
+      formattedShortCode() {
+        if (!this.hostCode) return '--- ---';
+        return this.hostCode.slice(0, 3) + ' ' + this.hostCode.slice(3);
+      },
+      hostURI() {
+        return (this.hostInvite && this.hostInvite.uri) || '';
+      },
+      hostQR() {
+        return (this.hostInvite && this.hostInvite.qr_data_url) || '';
+      },
+      codeSecLeft() {
+        if (!this.hostInvite || !this.hostInvite.expires_at) return 0;
+        return Math.max(0, Math.floor((new Date(this.hostInvite.expires_at).getTime() - this.nowMs) / 1000));
+      },
+      codeProgressPct() {
+        return Math.min(100, Math.max(0, (this.codeSecLeft / 300) * 100));
+      },
+      codeSecLeftText() {
+        const s = this.codeSecLeft;
+        return `${Math.floor(s / 60)} 分 ${s % 60} 秒`;
+      },
+      hostRoutes() {
+        const routes = (this.state && this.state.host_snapshot && this.state.host_snapshot.routes) || [];
+        return routes.filter(r => r.enabled);
+      },
+      hostDevices() {
+        return (this.state && this.state.host_devices) || [];
+      }
+    },
+    methods: {
+      toast(msg, kind = 'ok') {
+        const id = Date.now() + Math.random();
+        this.toasts.push({ id, msg, kind });
+        setTimeout(() => {
+          this.toasts = this.toasts.filter(x => x.id !== id);
+        }, 3200);
+      },
+      routeLabel(mode, fallback) {
+        return ROUTE_SHORT[mode] || fallback || mode;
+      },
+      isMac(h) {
+        const s = `${h.host_os || ''} ${h.host_name || ''}`.toLowerCase();
+        return s.includes('darwin') || s.includes('mac');
+      },
+      pathDotClass(snap) {
+        if (!snap || !snap.connected) return snap && snap.path_type === 'error' ? 'err' : 'warn';
+        return snap.path_type === 'p2p-direct' ? 'ok' : 'relay';
+      },
+      pathLabel(snap) {
+        if (!snap || !snap.connected) return '连接中';
+        if (snap.path_type === 'p2p-direct') return 'P2P 直连';
+        if (snap.path_type === 'selfhosted-relay') return '服务器中转';
+        return '成都 DERP 中继';
+      },
+      latencyText(snap) {
+        return snap && snap.latency_ms > 0 ? `${Math.round(snap.latency_ms)} ms` : '--';
+      },
+      async copyText(val, tip) {
+        if (!val) return;
+        try {
+          await navigator.clipboard.writeText(val);
+          this.toast(`${tip}：${val}`);
+        } catch {
+          this.toast('复制失败，请手动选中复制', 'err');
+        }
+      },
+      async api(path, body = null) {
+        const opts = body === null
+          ? { method: 'GET' }
+          : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+        const res = await fetch(`./api/p2p/${path}`, opts);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        return data;
+      },
+      async refresh() {
+        this.nowMs = Date.now();
+        try {
+          const st = await this.api('app/state');
+          this.state = st;
+          this.offline = false;
+          if (!this.setupHostName && st.default_hostname) {
+            this.setupHostName = st.default_hostname;
+          }
+        } catch {
+          this.offline = true;
+        }
+      },
+      async toggleHostMaster(ev) {
+        const wantOn = ev.target.checked;
+        if (!wantOn) {
+          if (!confirm('关闭后外网将暂时无法连接本机（不影响本地串流与控制其他主机）。确认关闭？')) {
+            ev.target.checked = true;
+            return;
+          }
+          try {
+            await this.api('app/stop-host', {});
+            this.toast('已关闭本机外网被控');
+            this.refresh();
+          } catch (e) {
+            this.toast(e.message, 'err');
+          }
+        } else {
+          await this.enableHostNow();
+        }
+      },
+      async enableHostNow() {
+        try {
+          this.toast(this.setupHostPwd ? '正在上线本机并同步云端门户…' : '正在生成本机专属二维码…');
+          await this.api('app/setup-host', {
+            host_name: this.setupHostName.trim(),
+            password: this.setupHostPwd.trim()
+          });
+          this.setupHostPwd = '';
+          this.showHubBind = false;
+          this.toast('本机 P2P 被控已开启，手机可直接扫码连入！');
+          this.refresh();
+        } catch (e) {
+          this.toast(e.message, 'err');
+        }
+      },
+      async bindToHub() {
+        if (!this.setupHostPwd.trim()) {
+          this.toast('请输入云端门户主密码', 'err');
+          return;
+        }
+        this.setupHostName = (this.state && this.state.host_name) || this.setupHostName;
+        await this.enableHostNow();
+      },
+      async rotateCode() {
+        try {
+          await this.api('host/invite', {});
+          this.toast('已生成全新 6 位配对码与二维码');
+          this.refresh();
+        } catch (e) {
+          this.toast(e.message, 'err');
+        }
+      },
+      async revokeDev(key) {
+        if (!confirm('确认吊销该设备的 P2P 连接权限并立即断开？')) return;
+        try {
+          await this.api('host/revoke', { key });
+          this.toast('已吊销该设备授权');
+          this.refresh();
+        } catch (e) {
+          this.toast(e.message, 'err');
+        }
+      },
+      openAddModal() {
+        this.addModalOpen = true;
+      },
+      isSelfDiscovered(h) {
+        return this.selfDiscoveredName && (h.host_id === this.selfDiscoveredName || h.host_name === this.selfDiscoveredName);
+      },
+      async discoverHosts() {
+        if (!this.hubPwdInput) {
+          this.toast('请先输入私有门户主密码', 'err');
+          return;
+        }
+        try {
+          const d = await this.api('client/discover', { password: this.hubPwdInput });
+          this.discoveredHosts = d.hosts || [];
+          this.selfDiscoveredName = d.self_host_name || '';
+          if (!this.discoveredHosts.length) this.toast('门户暂无在线主机', 'err');
+        } catch (e) {
+          this.toast(e.message, 'err');
+        }
+      },
+      async bindHubHost(hostID) {
+        try {
+          this.toast(`正在加密配对 ${hostID}…`);
+          const d = await this.api('client/pair-password', { password: this.hubPwdInput, host_id: hostID });
+          this.toast(`已添加 ${d.host_name}（地址 ${d.local_bind_ip}）`);
+          this.addModalOpen = false;
+          this.refresh();
+        } catch (e) {
+          this.toast(e.message, 'err');
+        }
+      },
+      async pairByCode() {
+        const code = this.codeInput.trim();
+        if (!code) return;
+        try {
+          this.toast('正在通过 6 位配对码绑定…');
+          const d = await this.api('client/pair-code', { code });
+          this.toast(`已添加 ${d.host_name}（地址 ${d.local_bind_ip}）`);
+          this.codeInput = '';
+          this.addModalOpen = false;
+          this.refresh();
+        } catch (e) {
+          this.toast(e.message, 'err');
+        }
+      },
+      async pairByURI() {
+        const invite = this.uriInput.trim();
+        if (!invite) return;
+        try {
+          this.toast('正在通过邀请码握手绑定…');
+          const d = await this.api('client/pair-uri', { invite });
+          this.toast(`已添加 ${d.host_name}（地址 ${d.local_bind_ip}）`);
+          this.uriInput = '';
+          this.addModalOpen = false;
+          this.refresh();
+        } catch (e) {
+          this.toast(e.message, 'err');
+        }
+      },
+      async decodeQRFile(ev) {
+        const file = ev.target.files && ev.target.files[0];
+        ev.target.value = '';
+        if (!file) return;
+        if (!('BarcodeDetector' in window)) {
+          this.toast('当前浏览器不支持本地二维码图片识别，请直接粘贴邀请链接', 'err');
+          return;
+        }
+        try {
+          const bmp = await createImageBitmap(file);
+          const detector = new BarcodeDetector({ formats: ['qr_code'] });
+          const codes = await detector.detect(bmp);
+          if (!codes.length || !codes[0].rawValue) {
+            this.toast('未在图片中识别到有效二维码', 'err');
+            return;
+          }
+          this.uriInput = codes[0].rawValue;
+          await this.pairByURI();
+        } catch (e) {
+          this.toast('识码失败：' + e.message, 'err');
+        }
+      },
+      async switchRoute(hostID, mode) {
+        try {
+          await this.api('client/switch', { host_id: hostID, mode });
+          this.toast('已切换线路：' + this.routeLabel(mode));
+          this.refresh();
+        } catch (e) {
+          this.toast(e.message, 'err');
+        }
+      },
+      async removeHost(hostID, name) {
+        if (!confirm(`确认从列表移除「${name}」？`)) return;
+        try {
+          await this.api('client/remove', { host_id: hostID });
+          this.toast(`已移除设备「${name}」`);
+          this.refresh();
+        } catch (e) {
+          this.toast(e.message, 'err');
+        }
+      },
+      openRename(type, hostID, current) {
+        this.renameTarget = { type, hostID };
+        this.renameInput = current || '';
+        this.renameModalOpen = true;
+      },
+      async submitRename() {
+        const val = this.renameInput.trim();
+        if (!val) {
+          this.toast('名称不能为空', 'err');
+          return;
+        }
+        try {
+          if (this.renameTarget.type === 'self') {
+            await this.api('app/rename-host', { host_name: val });
+            this.toast(`本机名称已修改为「${val}」`);
+          } else {
+            await this.api('client/rename', { host_id: this.renameTarget.hostID, alias: val });
+            this.toast(`已重命名为「${val}」`);
+          }
+          this.renameModalOpen = false;
+          this.refresh();
+        } catch (e) {
+          this.toast(e.message, 'err');
+        }
+      }
+    },
+    mounted() {
+      this.refresh();
+      this.timer = setInterval(() => this.refresh(), 2500);
+    },
+    beforeUnmount() {
+      if (this.timer) clearInterval(this.timer);
+    }
+  });
+
+  initApp(app);
+</script>
+
+</html>
